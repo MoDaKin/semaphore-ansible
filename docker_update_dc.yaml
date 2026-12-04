@@ -18,6 +18,10 @@
       community.docker.docker_compose_v2_pull:
         project_src: "{{ docker_dir }}"
       register: output_pull
+      throttle: 3
+      retries: 5
+      delay: 20
+      until: output_pull is succeeded
 
     - name: Run `docker compose up`
       community.docker.docker_compose_v2:
@@ -42,20 +46,25 @@
   gather_facts: no
   tasks:
 
-    - name: Bericht pro aktualisiertem Host senden
+    - name: Updates pro Host sammeln
+      set_fact:
+        report_lines: "{{ report_lines | default([]) + ['**' ~ item ~ '**: ' ~ (hostvars[item].changed_services | join(', '))] }}"
+      loop: "{{ groups['all'] }}"
+      when: hostvars[item].changed_services | default([]) | length > 0
+
+    - name: Sammelbericht senden
       uri:
-        url: "{{ hostvars[item].webhook_url | default(webhook_url) }}"
+        url: "{{ webhook_url }}"
         method: POST
         body_format: json
         body:
           username: "Ansible Update Bot"
           embeds:
-            - title: "Docker Update: {{ item }}"
+            - title: "Docker Updates"
               color: 3066993
-              description: "{{ hostvars[item].changed_services | join(', ') }}"
+              description: "{{ report_lines | join('\n') }}"
         status_code: 204
-      loop: "{{ groups['all'] }}"
-      when: hostvars[item].changed_services | default([]) | length > 0
+      when: report_lines | default([]) | length > 0
 
     - name: "Meldung senden: keine Updates"
       uri:
@@ -66,4 +75,4 @@
           username: "Ansible Update Bot"
           content: "keine Docker-Updates"
         status_code: 204
-      when: groups['all'] | map('extract', hostvars, 'changed_services') | select('defined') | map('length') | sum == 0
+      when: report_lines | default([]) | length == 0
