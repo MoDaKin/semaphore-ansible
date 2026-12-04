@@ -18,7 +18,7 @@
       community.docker.docker_compose_v2_pull:
         project_src: "{{ docker_dir }}"
       register: output_pull
-      throttle: 3
+      throttle: 2
       retries: 5
       delay: 20
       until: output_pull is succeeded
