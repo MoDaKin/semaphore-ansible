@@ -35,7 +35,7 @@
 
     - name: Aktualisierte Services ermitteln
       set_fact:
-        changed_services: "{{ output_up.actions | default([]) | selectattr('status', 'equalto', 'Recreate') | map(attribute='id') | unique | list }}"
+        changed_services: "{{ output_up.actions | default([]) | selectattr('status', 'in', ['Recreate', 'Recreating', 'Recreated']) | map(attribute='id') | unique | list }}"
 
     - name: Sicherstellen, dass changed_services immer gesetzt ist
       set_fact:
