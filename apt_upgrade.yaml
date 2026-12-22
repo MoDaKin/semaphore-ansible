@@ -1,9 +1,23 @@
 ---
 - name: Update packages and check reboot requirement
   hosts: debian:!Semaphore
+  gather_facts: no
+  tasks:
+    - name: Ping
+      ansible.builtin.ping:
+      register: ping_result
+      ignore_unreachable: true
+      vars:
+        ansible_ssh_timeout: 5
+
+    - name: Erreichbare Hosts gruppieren
+      ansible.builtin.group_by:
+        key: "{{ 'offline' if ping_result.unreachable | default(false) else 'online' }}"
+
+- name: Update packages and check reboot requirement
+  hosts: debian:&online:!Semaphore
   become: yes
   gather_facts: yes
-  ignore_unreachable: true
   any_errors_fatal: false
   tasks:
     - name: Update APT cache
