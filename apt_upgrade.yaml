@@ -1,5 +1,5 @@
 ---
-- name: Update packages and check reboot requirement
+- name: Erreichbarkeit prüfen
   hosts: debian:!Semaphore
   gather_facts: no
   tasks:
